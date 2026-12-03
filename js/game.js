@@ -16,6 +16,9 @@
 
   class Game {
     constructor() {
+      this.isMobileDevice = this._isMobileDevice();
+      document.documentElement.classList.toggle('mobile-device', this.isMobileDevice);
+
       this.canvas = document.getElementById('game-canvas');
       this.ctx = this.canvas.getContext('2d');
 
@@ -90,8 +93,6 @@
       this.input = { left: false, right: false };
       this.keyboardInput = { left: false, right: false };
       this.touchPointers = { left: new Set(), right: new Set() };
-      this.touchPauseButton = document.getElementById('btn-touch-pause');
-      this.touchPauseLabel = document.getElementById('touch-pause-label');
 
       this._buildHealthPips();
       this._bindEvents();
@@ -99,6 +100,16 @@
 
       this.lastFrameTime = performance.now();
       requestAnimationFrame((ts) => this._loop(ts));
+    }
+
+    _isMobileDevice() {
+      const userAgentData = navigator.userAgentData;
+      const userAgent = navigator.userAgent || '';
+      const platform = (userAgentData && userAgentData.platform) || navigator.platform || '';
+      const mobileDeviceName = /Android|iPhone|iPad|iPod|Mobile/i.test(`${userAgent} ${platform}`);
+      const touchIPadOS = platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+
+      return Boolean((userAgentData && userAgentData.mobile) || mobileDeviceName || touchIPadOS);
     }
 
     _loadBestScore() {
@@ -142,6 +153,7 @@
         const action = button.dataset.touchAction;
 
         button.addEventListener('pointerdown', (e) => {
+          if (!this.isMobileDevice || e.pointerType !== 'touch') return;
           e.preventDefault();
           this.sound.init();
           this.canvas.focus();
@@ -186,18 +198,6 @@
         button.addEventListener('pointercancel', releaseDirection);
         button.addEventListener('lostpointercapture', releaseDirection);
       });
-
-      if (this.touchPauseButton) {
-        this.touchPauseButton.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          if (typeof this.touchPauseButton.setPointerCapture === 'function') {
-            this.touchPauseButton.setPointerCapture(e.pointerId);
-          }
-          if (this.state === 'playing' || this.state === 'paused') {
-            this.togglePause();
-          }
-        });
-      }
 
       // Mouse combat bindings on canvas
       this.canvas.addEventListener('mousedown', (e) => {
@@ -371,7 +371,6 @@
         this.state = 'paused';
         this.pauseScreen.classList.remove('hidden');
         this.btnPause.textContent = 'RESUME (P)';
-        if (this.touchPauseLabel) this.touchPauseLabel.textContent = 'RESUME';
         this.keyboardInput.left = false;
         this.keyboardInput.right = false;
         this.touchPointers.left.clear();
@@ -384,7 +383,6 @@
         this.state = 'playing';
         this.pauseScreen.classList.add('hidden');
         this.btnPause.textContent = 'PAUSE (P)';
-        if (this.touchPauseLabel) this.touchPauseLabel.textContent = 'PAUSE';
         this.canvas.focus();
       }
     }
