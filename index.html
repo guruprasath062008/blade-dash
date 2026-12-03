@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blade Dash (G0301) — 2D Action Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Info Strip -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="game-badge">G0301</span>
+        <h1>BLADE DASH</h1>
+      </div>
+      <div class="top-actions">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span id="mute-label">SFX: ON</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause / Resume (P or Esc)" disabled>
+          PAUSE (P)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Playable Viewport -->
+    <main class="stage-wrapper">
+      <canvas id="game-canvas" width="1120" height="620" tabindex="0"></canvas>
+
+      <!-- In-Game HUD Overlay -->
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="hud-card">
+            <span class="hud-label">HEALTH</span>
+            <div id="health-pips" class="health-pips" aria-label="Player Health"></div>
+          </div>
+          <div class="hud-meters">
+            <div class="meter-row">
+              <span class="meter-name dash-color">DASH</span>
+              <div class="meter-track"><div id="dash-bar" class="meter-fill dash-fill"></div></div>
+              <span id="dash-status" class="meter-state">READY</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-name slash-color">BLADE</span>
+              <div class="meter-track"><div id="attack-bar" class="meter-fill slash-fill"></div></div>
+              <span id="attack-status" class="meter-state">READY</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="wave-pill" class="wave-pill">WAVE 1</div>
+          <div id="enemies-left" class="enemies-left">Enemies: 0</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-card score-card">
+            <div class="score-block">
+              <span class="hud-label">SCORE</span>
+              <span id="score-value" class="score-num">0</span>
+            </div>
+            <div class="score-block">
+              <span class="hud-label">BEST</span>
+              <span id="best-value" class="best-num">0</span>
+            </div>
+          </div>
+          <div id="combo-badge" class="combo-badge hidden">
+            <span id="combo-count">x2</span>
+            <span class="combo-text">WINDOW COMBO</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave Announcement Banner -->
+      <div id="wave-banner" class="wave-banner hidden">
+        <div id="wave-banner-title" class="wave-banner-title">WAVE 1</div>
+        <div id="wave-banner-sub" class="wave-banner-sub">Dash through foes, strike the golden window!</div>
+      </div>
+
+      <!-- Start / Title Screen Overlay -->
+      <section id="screen-start" class="overlay-screen">
+        <div class="modal-card start-card">
+          <p class="eyebrow">ACTION • DIFFICULTY: EASY • GAME ID G0301</p>
+          <h2 class="title-hero">BLADE <span>DASH</span></h2>
+          <p class="tagline">
+            Dash through approaching enemies to break their guard, then time your short sword attack window for devastating strikes.
+          </p>
+
+          <div class="mechanic-steps">
+            <div class="step-pill">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Dash Through Enemies</strong>
+                <p>Phase cleanly through foes with invulnerability to open a brief <em>Exposed Window</em>.</p>
+              </div>
+            </div>
+            <div class="step-pill">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Time Your Short Attack Window</strong>
+                <p>Slash during the golden ring for <em>2x Crit Damage</em>, bonus score, and instant dash recharge!</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <div class="ctrl-item"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd><span>Move</span></div>
+            <div class="ctrl-item"><kbd>W</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd><span>Jump ( <kbd>S</kbd> Drop )</span></div>
+            <div class="ctrl-item"><kbd>Shift</kbd> / <kbd>K</kbd> / <kbd>Right Click</kbd><span>Dash Through</span></div>
+            <div class="ctrl-item"><kbd>J</kbd> / <kbd>Z</kbd> / <kbd>Left Click</kbd><span>Sword Attack</span></div>
+            <div class="ctrl-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause / Resume</span></div>
+            <div class="ctrl-item"><kbd>M</kbd><span>Mute / Unmute SFX</span></div>
+          </div>
+
+          <button id="btn-start" class="primary-btn" type="button">START MISSION</button>
+        </div>
+      </section>
+
+      <!-- Pause Screen Overlay -->
+      <section id="screen-pause" class="overlay-screen hidden">
+        <div class="modal-card compact-card">
+          <p class="eyebrow">GAME PAUSED</p>
+          <h2 class="modal-title">Catch Your Breath</h2>
+          <p class="modal-sub">Press <kbd>P</kbd> or <kbd>Esc</kbd> anytime to resume.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+            <button id="btn-pause-restart" class="secondary-btn" type="button">RESTART</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Screen Overlay -->
+      <section id="screen-gameover" class="overlay-screen hidden">
+        <div class="modal-card compact-card">
+          <p class="eyebrow danger-text">FALLEN IN BATTLE</p>
+          <h2 class="modal-title">GAME OVER</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="go-score" class="stat-val">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">BEST SCORE</span>
+              <span id="go-best" class="stat-val accent">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">WAVE REACHED</span>
+              <span id="go-wave" class="stat-val">1</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">WINDOW STRIKES</span>
+              <span id="go-windows" class="stat-val gold">0</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-restart" class="primary-btn" type="button">PLAY AGAIN</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Touch Controls (mobile/touch devices) -->
+    <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+      <div class="touch-movement">
+        <button class="touch-btn touch-left" type="button" data-touch-action="left" aria-label="Move left">LEFT</button>
+        <button class="touch-btn touch-right" type="button" data-touch-action="right" aria-label="Move right">RIGHT</button>
+      </div>
+      <div class="touch-actions">
+        <button class="touch-btn" type="button" data-touch-action="jump" aria-label="Jump">JUMP</button>
+        <button class="touch-btn touch-dash" type="button" data-touch-action="dash" aria-label="Dash">DASH</button>
+        <button class="touch-btn touch-attack" type="button" data-touch-action="attack" aria-label="Sword attack">ATTACK</button>
+        <button id="btn-touch-pause" class="touch-btn touch-pause" type="button" aria-label="Pause or resume">
+          <span id="touch-pause-label">PAUSE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer Control Strip -->
+    <footer class="control-strip">
+      <span><strong>Move:</strong> A/D or ←/→</span>
+      <span><strong>Jump:</strong> W / Space / ↑</span>
+      <span><strong>Dash Through:</strong> Shift / K / Right-Click</span>
+      <span><strong>Sword Slash:</strong> J / Z / Left-Click</span>
+      <span><strong>Pause:</strong> P / Esc</span>
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
